@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極簡打字練習 | Typing Master</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --accent: #bb86fc;
+            --success: #4caf50;
+            --error: #cf6679;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        #quote-display {
+            font-size: 1.8rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            min-height: 100px;
+            padding: 20px;
+            letter-spacing: 1px;
+        }
+
+        .input-area {
+            position: relative;
+            width: 100%;
+        }
+
+        #typing-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5rem;
+            background-color: var(--card-bg);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: white;
+            outline: none;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        /* 狀態顏色 */
+        .input-correct {
+            border-color: var(--success) !important;
+            background-color: rgba(76, 175, 80, 0.1) !important;
+        }
+
+        .input-incorrect {
+            border-color: var(--error) !important;
+            background-color: rgba(207, 102, 121, 0.1) !important;
+        }
+
+        button {
+            margin-top: 30px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="stats-container">
+        <div class="stat-box">
+            <span id="wpm" class="stat-value">0</span>
+            <span class="stat-label">WPM</span>
+        </div>
+        <div class="stat-box">
+            <span id="accuracy" class="stat-value">100</span>
+            <span class="stat-label">正確率 %</span>
+        </div>
+    </div>
+
+    <div id="quote-display">正在載入句子...</div>
+
+    <div class="input-area">
+        <input type="text" id="typing-input" autofocus placeholder="在此開始輸入...">
+    </div>
+
+    <button onclick="resetGame()">重新開始</button>
+</div>
+
+<script>
+    const quotes = [
+        "The quick brown fox jumps over the lazy dog.",
+        "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+        "Believe you can and you're halfway there.",
+        "Your time is limited, so don't waste it living someone else's life.",
+        "Stay hungry, stay foolish.",
+        "Everything you've ever wanted is on the other side of fear.",
+        "Innovation distinguishes between a leader and a follower."
+    ];
+
+    const quoteDisplay = document.getElementById('quote-display');
+    const typingInput = document.getElementById('typing-input');
+    const wpmDisplay = document.getElementById('wpm');
+    const accuracyDisplay = document.getElementById('accuracy');
+
+    let startTime;
+    let isTracking = false;
+    let totalCharsTyped = 0;
+    let errors = 0;
+
+    function getRandomQuote() {
+        return quotes[Math.floor(Math.random() * quotes.length)];
+    }
+
+    function resetGame() {
+        typingInput.value = "";
+        typingInput.className = "";
+        quoteDisplay.innerText = getRandomQuote();
+        wpmDisplay.innerText = "0";
+        accuracyDisplay.innerText = "100";
+        startTime = null;
+        isTracking = false;
+        totalCharsTyped = 0;
+        errors = 0;
+        typingInput.focus();
+    }
+
+    typingInput.addEventListener('input', () => {
+        const currentQuote = quoteDisplay.innerText;
+        const inputValue = typingInput.value;
+
+        // 開始計時
+        if (!isTracking && inputValue.length > 0) {
+            startTime = new Date();
+            isTracking = true;
+        }
+
+        // 比對正確性
+        if (currentQuote.startsWith(inputValue)) {
+            typingInput.className = "input-correct";
+        } else {
+            typingInput.className = "input-incorrect";
+            errors++;
+        }
+
+        // 計算 WPM (公式: (總字數/5) / 分鐘)
+        if (isTracking && inputValue.length > 0) {
+            const timeElapsed = (new Date() - startTime) / 60000; // 轉為分鐘
+            const wpm = Math.round((inputValue.length / 5) / timeElapsed);
+            wpmDisplay.innerText = wpm > 0 ? wpm : 0;
+
+            // 計算正確率
+            const accuracy = Math.max(0, Math.round(((inputValue.length - errors) / inputValue.length) * 100));
+            accuracyDisplay.innerText = isNaN(accuracy) ? 100 : accuracy;
+        }
+
+        // 完成判斷
+        if (inputValue === currentQuote) {
+            isTracking = false;
+            typingInput.style.backgroundColor = "rgba(76, 175, 80, 0.3)";
+            setTimeout(() => {
+                alert(`太棒了！你的速度是 ${wpmDisplay.innerText} WPM`);
+                resetGame();
+            }, 500);
+        }
+    });
+
+    // 初始化
+    resetGame();
+</script>
+
+</body>
+</html>
